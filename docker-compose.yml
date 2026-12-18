@@ -1,0 +1,86 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-orders
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - orders-network
+
+  mongodb:
+    image: mongo:latest
+    container_name: mongodb-orders-rabbitmq
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASS}
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - orders-network
+
+  orders-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: orders-api-orders
+    ports:
+      - "7071:80"
+    environment:
+      AzureWebJobsStorage: "UseDevelopmentStorage=false"
+      FUNCTIONS_WORKER_RUNTIME: "dotnet-isolated"
+      AzureWebJobsSecretStorageType: "files"
+      RabbitMQConnection: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@rabbitmq:5672/"
+      OrderCreatedQueue: "${RABBITMQ_ORDER_CREATED_QUEUE}"
+      MongoDbConnection: "mongodb://${MONGO_USER}:${MONGO_PASS_ENCODED}@mongodb:27017/?authSource=admin"
+      MongoDbDatabaseName: "${MONGO_DB_NAME}"
+    configs:
+      - source: host_secrets
+        target: /azure-functions-host/Secrets/host.json
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    networks:
+      - orders-network
+
+configs:
+  host_secrets:
+    content: |
+      {
+        "masterKey": {
+          "name": "master",
+          "value": "${FUNCTIONS_API_KEY}",
+          "encrypted": false
+        },
+        "functionKeys": [
+          {
+            "name": "default",
+            "value": "${FUNCTIONS_API_KEY}",
+            "encrypted": false
+          }
+        ]
+      }
+
+volumes:
+  mongo_data:
+
+networks:
+  orders-network:
+    driver: bridge

@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/Itens de Solução/">
+    <File Path=".dockerignore" />
+    <File Path=".env" />
+    <File Path=".env.example" />
+    <File Path=".gitignore" />
+    <File Path="docker-compose.yml" />
+    <File Path="Dockerfile" />
+    <File Path="README.MD" />
+  </Folder>
+  <Project Path="src/Orders,UnitTests/Orders,UnitTests.csproj" Id="8c8d212a-db83-436b-b35f-bf03c033ce05" />
+  <Project Path="src/Orders.Application/Orders.Application.csproj" />
+  <Project Path="src/Orders.Infrastructure/Orders.Infrastructure.csproj" Id="56cab8ee-93d7-4eff-92a7-b19498ba069c" />
+  <Project Path="src/Orders.IntegrationTests/Orders.IntegrationTests.csproj" Id="c68671fd-6e42-40f7-8a62-c5583537de8d" />
+  <Project Path="src/Orders/Orders.csproj" />
+</Solution>
